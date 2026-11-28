@@ -1,0 +1,63 @@
+# Business knowledge the database itself can't express.
+
+glossary:
+  revenue:
+    synonyms: [sales, turnover, income, earnings]
+    definition: >
+      SUM(order_items.quantity * order_items.unit_price * (1 - order_items.discount)),
+      counting only orders whose status is NOT 'Cancelled'.
+    tables: [order_items, orders]
+  profit:
+    synonyms: [margin, gross profit]
+    definition: >
+      Revenue minus cost, where cost = SUM(order_items.quantity * products.unit_cost).
+      Exclude 'Cancelled' orders.
+    tables: [order_items, orders, products]
+  units sold:
+    synonyms: [quantity, volume, units]
+    definition: SUM(order_items.quantity), excluding 'Cancelled' orders.
+    tables: [order_items, orders]
+  order count:
+    synonyms: [number of orders, orders placed]
+    definition: COUNT(DISTINCT orders.order_id).
+    tables: [orders]
+  average order value:
+    synonyms: [aov, basket size]
+    definition: Revenue divided by the number of non-cancelled orders.
+    tables: [order_items, orders]
+  return rate:
+    synonyms: [returns, returned orders]
+    definition: Orders with status 'Returned' divided by all orders that were not cancelled.
+    tables: [orders]
+  sales rep:
+    synonyms: [salesperson, employee, rep, staff]
+    definition: The employee who handled an order, orders.sales_rep_id -> employees.employee_id.
+    tables: [employees, orders]
+  region:
+    synonyms: [zone, area, territory]
+    definition: >
+      Customers and employees belong to a region. Attribute an order to the
+      customer's region (orders -> customers -> regions) unless asked about the rep's region.
+    tables: [regions, customers]
+  new customers:
+    synonyms: [signups, customer acquisition]
+    definition: Customers counted by customers.signup_date.
+    tables: [customers]
+
+column_notes:
+  order_items.unit_price: Price actually charged per unit, before the discount.
+  order_items.discount: Fraction between 0 and 1. 0.10 means 10% off.
+  products.unit_price: Current list price. Use order_items.unit_price for historical revenue.
+  products.unit_cost: Cost to the company for one unit.
+  orders.status: Cancelled orders never generated revenue.
+
+rules:
+  - >
+    "Last quarter" means the previous full calendar quarter relative to CURRENT_DATE:
+    from date_trunc('quarter', CURRENT_DATE) - INTERVAL '3 months'
+    up to (but not including) date_trunc('quarter', CURRENT_DATE).
+  - >
+    "This year" means from date_trunc('year', CURRENT_DATE) to today.
+    "Last month" means the previous full calendar month.
+  - Currency is Indian rupees (INR). Round money to 2 decimals.
+  - When asked for "top" or "best" without a number, return the top 10.
