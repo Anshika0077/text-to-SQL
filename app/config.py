@@ -23,6 +23,8 @@ class Settings:
     max_rows: int = field(default_factory=lambda: int(os.getenv("MAX_ROWS", "1000")))
     statement_timeout_ms: int = field(default_factory=lambda: int(os.getenv("STATEMENT_TIMEOUT_MS", "10000")))
 
+    history_db_path: str = field(default_factory=lambda: os.getenv("HISTORY_DB_PATH", "data/history.db"))
+
 
 @lru_cache
 def get_settings() -> Settings:
