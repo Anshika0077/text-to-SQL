@@ -8,6 +8,7 @@ from typing import Callable
 
 import pandas as pd
 
+from app.charts import ChartSpec, suggest_chart
 from app.config import Settings, get_settings
 from app.db import ExecutionResult, QueryExecutionError, run_readonly_query
 from app.llm import LLMError, get_llm_client
@@ -37,6 +38,7 @@ class PipelineResult:
     explanation: str | None = None
     df: pd.DataFrame | None = None
     truncated: bool = False
+    chart: ChartSpec | None = None
     attempts: list[Attempt] = field(default_factory=list)
     tables_considered: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
@@ -67,6 +69,7 @@ class PipelineResult:
             "rows": rows,
             "row_count": len(rows),
             "truncated": self.truncated,
+            "chart": self.chart.to_dict() if self.chart else None,
             "attempts": [asdict(a) for a in self.attempts],
             "self_corrected": self.self_corrected,
             "tables_considered": self.tables_considered,
@@ -180,6 +183,7 @@ class Text2SQLPipeline:
                         result.df = executed.df
                         result.truncated = executed.truncated
                         result.warnings = checked.warnings
+                        result.chart = suggest_chart(executed.df)
                         if executed.df.empty:
                             result.message = "The query ran but returned no rows."
                         return self._finish(result, started)
