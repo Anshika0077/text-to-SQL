@@ -34,16 +34,41 @@ Reply in exactly this format:
 
 USER_TEMPLATE = """Database schema (PostgreSQL):
 {schema}
-
+{history}
 Question: {question}"""
+
+FIX_TEMPLATE = """That query failed.
+
+Error: {error}
+
+Here is the complete schema in case a table or column was missing:
+{schema}
+
+Work out what caused the error and reply with a corrected query in the same <sql>/<explanation> format."""
 
 
 def build_system_prompt(glossary: str, rules: str, today: str) -> str:
     return SYSTEM_TEMPLATE.format(glossary=glossary or "- (none)", rules=rules or "- (none)", today=today)
 
 
-def build_user_prompt(question: str, schema_text: str) -> str:
-    return USER_TEMPLATE.format(schema=schema_text, question=question.strip())
+def build_user_prompt(question: str, schema_text: str, history: list[dict] | None = None) -> str:
+    history_text = ""
+    if history:
+        turns = [
+            f"Earlier question: {h['question']}\nSQL used:\n{h['sql']}"
+            for h in history[-3:]
+            if h.get("question") and h.get("sql")
+        ]
+        if turns:
+            history_text = (
+                "\nConversation so far (the new question may refer to it, e.g. 'break that down by month'):\n"
+                + "\n\n".join(turns) + "\n"
+            )
+    return USER_TEMPLATE.format(schema=schema_text, history=history_text, question=question.strip())
+
+
+def build_fix_prompt(error: str, schema_text: str) -> str:
+    return FIX_TEMPLATE.format(error=error, schema=schema_text)
 
 
 @dataclass
