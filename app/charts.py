@@ -67,7 +67,13 @@ def suggest_chart(df: pd.DataFrame) -> ChartSpec:
         small_cat = [c for c in categorical if df[c].nunique() <= len(SERIES_COLORS)]
         if small_cat:
             return ChartSpec("line", x=time_cols[0], y=[numeric[0]], color=small_cat[0], reason="Trend, split by category.")
-        return ChartSpec("line", x=time_cols[0], y=numeric[:3], reason="Trend over time.")
+        y = [numeric[0]]
+        first = df[numeric[0]].abs().max() or 1
+        for col in numeric[1:3]:
+            ratio = (df[col].abs().max() or 1) / first
+            if 0.1 <= ratio <= 10:          # only add measures on a similar scale
+                y.append(col)
+        return ChartSpec("line", x=time_cols[0], y=y, reason="Trend over time.")
 
     if categorical and numeric and len(df) <= 40:
         x = categorical[0]
